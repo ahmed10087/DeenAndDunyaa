@@ -23,6 +23,8 @@ jobs:
 
       - name: Build for iPhone
         run: |
+          set -euo pipefail
+
           xcodebuild \
             -project DeenAndDunya.xcodeproj \
             -scheme DeenAndDunya \
@@ -32,14 +34,45 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Validate app structure
+        run: |
+          set -euo pipefail
+
+          APP="build/Build/Products/Release-iphoneos/DeenAndDunya.app"
+
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
+
+          echo "Bundle ID: $BUNDLE_ID"
+          echo "Executable: $EXECUTABLE"
+
+          test "$BUNDLE_ID" = "com.deenanddunya.app"
+          test -f "$APP/$EXECUTABLE"
+
+          echo "App structure is valid."
+
       - name: Package IPA
         run: |
-          mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/DeenAndDunya.app Payload/
-          zip -r DeenAndDunya.ipa Payload
+          set -euo pipefail
+
+          mkdir -p Payload
+
+          cp -R \
+            build/Build/Products/Release-iphoneos/DeenAndDunya.app \
+            Payload/
+
+          zip -qry DeenAndDunya.ipa Payload
+
+          unzip -t DeenAndDunya.ipa
+
+          echo "IPA package created successfully."
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: DeenAndDunya-IPA
           path: DeenAndDunya.ipa
+          if-no-files-found: error
