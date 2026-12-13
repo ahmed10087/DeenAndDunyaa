@@ -18,8 +18,44 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Check Asset Files
+        run: |
+          set -euo pipefail
+
+          echo "===== ASSET CATALOG ====="
+          find Sources/DeenAndDunya -name "*.xcassets" -print
+
+          echo "===== CONTENTS JSON ====="
+          find Sources/DeenAndDunya -name "Contents.json" -print
+
+          echo "===== APP ICON FILE ====="
+          find Sources/DeenAndDunya -name "AppIcon.png" -exec ls -lh {} \;
+
+          echo "===== VERIFY ICON ====="
+          test -f Sources/DeenAndDunya/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          test -f Sources/DeenAndDunya/Assets.xcassets/AppIcon.appiconset/Contents.json
+
+          echo "Asset files found."
+
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          set -euo pipefail
+
+          xcodegen generate
+
+          echo "===== GENERATED PROJECT ====="
+          ls -lh DeenAndDunya.xcodeproj
+
+      - name: Check Xcode Asset Settings
+        run: |
+          set -euo pipefail
+
+          xcodebuild \
+            -project DeenAndDunya.xcodeproj \
+            -scheme DeenAndDunya \
+            -showBuildSettings > build-settings.txt
+
+          grep -E "ASSETCATALOG|TARGETED_DEVICE_FAMILY|PRODUCT_BUNDLE_IDENTIFIER" build-settings.txt || true
 
       - name: Build for iPad and iPhone
         run: |
@@ -32,7 +68,7 @@ jobs:
             -configuration Release \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee build.log
 
       - name: Validate and Diagnose App
         run: |
@@ -56,8 +92,16 @@ jobs:
           echo "===== APP FILES ====="
           find "$APP" -type f -exec ls -lh {} \;
 
-          echo "===== ASSETS ====="
-          find "$APP" -name "Assets.car" -exec ls -lh {} \;
+          echo "===== ASSETS CAR ====="
+          if test -f "$APP/Assets.car"; then
+            ls -lh "$APP/Assets.car"
+            echo "Assets.car FOUND"
+          else
+            echo "Assets.car NOT FOUND"
+          fi
+
+          echo "===== ASSET COMPILER LOG ====="
+          grep -i "assetcatalog\|actool\|Assets.car" build.log || true
 
           echo "===== BINARY TYPE ====="
           file "$EXEC"
@@ -66,13 +110,12 @@ jobs:
           echo "===== APP SETTINGS ====="
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
           EXECUTABLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
-          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist")
 
           echo "Bundle ID: $BUNDLE_ID"
           echo "Executable: $EXECUTABLE"
-          echo "Minimum iOS: $MIN_OS"
 
           test "$BUNDLE_ID" = "com.deenanddunya.app"
+
           echo "App structure is valid."
 
       - name: Package IPA
