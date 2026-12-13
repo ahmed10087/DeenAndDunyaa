@@ -1,0 +1,23 @@
+
+name: DeenAndDunya
+
+options:
+  bundleIdPrefix: com.deenanddunya
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+targets:
+  DeenAndDunya:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/DeenAndDunya
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.deenanddunya.app
+        PRODUCT_NAME: "دين ودنيا"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: "دين ودنيا"
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
