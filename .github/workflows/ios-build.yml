@@ -1,4 +1,3 @@
-
 name: Build Deen And Dunya IPA
 
 on:
@@ -40,9 +39,7 @@ jobs:
       - name: Generate Xcode project
         run: |
           set -euo pipefail
-
           xcodegen generate
-
           echo "===== GENERATED PROJECT ====="
           ls -lh DeenAndDunya.xcodeproj
 
@@ -115,8 +112,24 @@ jobs:
           echo "Executable: $EXECUTABLE"
 
           test "$BUNDLE_ID" = "com.deenanddunya.app"
-
           echo "App structure is valid."
+
+          echo "===== CODE SIGNATURE ====="
+          codesign -dv --verbose=4 "$APP" 2>&1 || true
+
+          echo "===== PROVISIONING PROFILE ====="
+          if test -f "$APP/embedded.mobileprovision"; then
+            echo "Provisioning profile FOUND"
+          else
+            echo "Provisioning profile NOT FOUND"
+          fi
+
+          echo "===== CODE SIGNATURE DIRECTORY ====="
+          if test -d "$APP/_CodeSignature"; then
+            echo "CodeSignature FOUND"
+          else
+            echo "CodeSignature NOT FOUND"
+          fi
 
       - name: Package IPA
         run: |
@@ -138,7 +151,6 @@ jobs:
           unzip -l DeenAndDunya.ipa
 
           unzip -t DeenAndDunya.ipa
-
           echo "IPA package created successfully."
 
       - name: Upload IPA
