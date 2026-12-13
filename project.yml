@@ -16,8 +16,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.deenanddunya.app
-        PRODUCT_NAME: "دين ودنيا"
+        PRODUCT_NAME: "DeenAndDunya"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "دين ودنيا"
-        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
