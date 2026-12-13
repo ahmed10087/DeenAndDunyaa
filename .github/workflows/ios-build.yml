@@ -1,5 +1,5 @@
 
-name: Build Deen And Dunya
+name: Build Deen And Dunya IPA
 
 on:
   workflow_dispatch:
@@ -21,19 +21,25 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build iOS Simulator
+      - name: Build for iPhone
         run: |
           xcodebuild \
             -project DeenAndDunya.xcodeproj \
             -scheme DeenAndDunya \
-            -sdk iphonesimulator \
-            -configuration Debug \
+            -sdk iphoneos \
+            -configuration Release \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Upload build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/DeenAndDunya.app Payload/
+          zip -r DeenAndDunya.ipa Payload
+
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: DeenAndDunya-Simulator-Build
-          path: build/Build/Products/Debug-iphonesimulator/
+          name: DeenAndDunya-IPA
+          path: DeenAndDunya.ipa
