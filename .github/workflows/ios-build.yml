@@ -21,7 +21,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build for iPhone
+      - name: Build for iPad and iPhone
         run: |
           set -euo pipefail
 
@@ -34,30 +34,52 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Validate app structure
+      - name: Validate and Diagnose App
         run: |
           set -euo pipefail
 
           APP="build/Build/Products/Release-iphoneos/DeenAndDunya.app"
+          EXEC="$APP/DeenAndDunya"
 
+          echo "===== CHECK APP ====="
           test -d "$APP"
           test -f "$APP/Info.plist"
+          test -f "$EXEC"
 
+          echo "===== APP SIZE ====="
+          du -sh "$APP"
+
+          echo "===== EXECUTABLE SIZE ====="
+          ls -lh "$EXEC"
+          wc -c < "$EXEC"
+
+          echo "===== APP FILES ====="
+          find "$APP" -type f -exec ls -lh {} \;
+
+          echo "===== ASSETS ====="
+          find "$APP" -name "Assets.car" -exec ls -lh {} \;
+
+          echo "===== BINARY TYPE ====="
+          file "$EXEC"
+          lipo -info "$EXEC"
+
+          echo "===== APP SETTINGS ====="
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
           EXECUTABLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
+          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist")
 
           echo "Bundle ID: $BUNDLE_ID"
           echo "Executable: $EXECUTABLE"
+          echo "Minimum iOS: $MIN_OS"
 
           test "$BUNDLE_ID" = "com.deenanddunya.app"
-          test -f "$APP/$EXECUTABLE"
-
           echo "App structure is valid."
 
       - name: Package IPA
         run: |
           set -euo pipefail
 
+          rm -rf Payload DeenAndDunya.ipa
           mkdir -p Payload
 
           cp -R \
@@ -65,6 +87,12 @@ jobs:
             Payload/
 
           zip -qry DeenAndDunya.ipa Payload
+
+          echo "===== IPA SIZE ====="
+          ls -lh DeenAndDunya.ipa
+
+          echo "===== IPA CONTENTS ====="
+          unzip -l DeenAndDunya.ipa
 
           unzip -t DeenAndDunya.ipa
 
